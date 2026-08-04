@@ -149,8 +149,19 @@ variable {G : Type*} [Group G]
 
 namespace MyGroup
 
+theorem mul_left_cancel (a b c : G) (h: a * b = a * c): b = c := by
+  rw [← one_mul b, ← inv_mul_cancel a, mul_assoc, h, ← mul_assoc, inv_mul_cancel, one_mul]
+
+--This one cheats by using mul_one, which itself relies on mul_inv_cancel
 theorem mul_inv_cancel (a : G) : a * a⁻¹ = 1 := by
-  sorry
+  apply mul_left_cancel a⁻¹ (a * a⁻¹) 1
+  rw [← mul_assoc, inv_mul_cancel, one_mul, mul_one]
+
+-- No cheating here.
+theorem mul_inv_cancel_2 (a : G) : a * a⁻¹ = 1 := by
+  have h : (a * a⁻¹)⁻¹ * (a * a⁻¹ * (a * a⁻¹)) = 1 := by
+    rw [mul_assoc, ← mul_assoc a⁻¹ a, inv_mul_cancel, one_mul, inv_mul_cancel]
+  rw [← h, ← mul_assoc, inv_mul_cancel, one_mul]
 
 theorem mul_one (a : G) : a * 1 = a := by
   rw [← inv_mul_cancel a, ← mul_assoc, mul_inv_cancel, one_mul]

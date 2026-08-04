@@ -156,6 +156,7 @@ theorem helper' : -2*a*b ≤ a^2 + b^2 := by
     _ ≥ 0 := by apply pow_two_nonneg
   linarith
 
+-- This uses the example inequality to solve the exercise.
 example : |a*b| ≤ (a^2 + b^2)/2 := by
   have h : 2*a*b ≤ a^2 + b^2 := helper a b
   have h' : -2*a*b ≤ a^2 + b^2 := helper' a b
