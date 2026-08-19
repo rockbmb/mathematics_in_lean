@@ -32,11 +32,18 @@ example (h : ∀ a, ∃ x, f x > a) : ¬FnHasUb f := by
   have : f x ≤ a := fnuba x
   linarith
 
-example (h : ∀ a, ∃ x, f x < a) : ¬FnHasLb f :=
-  sorry
+example (h : ∀ a, ∃ x, f x < a) : ¬FnHasLb f := by
+  intro fnlb
+  rcases fnlb with ⟨u, propᵤ⟩
+  rcases h u with ⟨v, hᵥ⟩
+  have j : u ≤ f v := propᵤ v
+  linarith
 
-example : ¬FnHasUb fun x ↦ x :=
-  sorry
+example : ¬FnHasUb fun x ↦ x := by
+  intro h
+  rcases h with ⟨a, propₐ⟩
+  have g : (a + 1) ≤ a := propₐ (a + 1)
+  linarith
 
 #check (not_le_of_gt : a > b → ¬a ≤ b)
 #check (not_lt_of_ge : a ≥ b → ¬a < b)
@@ -44,37 +51,64 @@ example : ¬FnHasUb fun x ↦ x :=
 #check (le_of_not_gt : ¬a > b → a ≤ b)
 
 example (h : Monotone f) (h' : f a < f b) : a < b := by
-  sorry
+  apply lt_of_not_ge
+  intro g
+  have j : f b ≤ f a := h g
+  linarith
 
 example (h : a ≤ b) (h' : f b < f a) : ¬Monotone f := by
-  sorry
+  intro p
+  have u : f a ≤ f b := p h
+  linarith
 
 example : ¬∀ {f : ℝ → ℝ}, Monotone f → ∀ {a b}, f a ≤ f b → a ≤ b := by
   intro h
   let f := fun x : ℝ ↦ (0 : ℝ)
-  have monof : Monotone f := by sorry
+  have monof : Monotone f := by
+    intro a b p
+    have k1 : f a = 0 := rfl
+    have k2 : f b = 0 := rfl
+    norm_num
   have h' : f 1 ≤ f 0 := le_refl _
-  sorry
+  have k : (1 : ℝ) ≤ 0 := h monof h'
+  linarith
 
 example (x : ℝ) (h : ∀ ε > 0, x < ε) : x ≤ 0 := by
-  sorry
-
+  apply le_of_not_gt
+  intro k
+  have p : x < x := h x k
+  linarith
 end
 
 section
 variable {α : Type*} (P : α → Prop) (Q : Prop)
 
 example (h : ¬∃ x, P x) : ∀ x, ¬P x := by
-  sorry
+  intro x p
+  have k : ∃ u, P u := by use x
+  exact h k
 
 example (h : ∀ x, ¬P x) : ¬∃ x, P x := by
-  sorry
+  intro k
+  rcases k with ⟨x, px⟩
+  have h': ¬ P x := h x
+  exact h' px
 
+-- My proof; the following is the book's.
 example (h : ¬∀ x, P x) : ∃ x, ¬P x := by
-  sorry
+  by_contra h'
+  apply h
+  intro x
+  show P x
+  by_contra h''
+  have k : False := by apply h' ⟨x, h''⟩
+  exact k
 
 example (h : ∃ x, ¬P x) : ¬∀ x, P x := by
-  sorry
+  intro p
+  rcases h with ⟨x, px⟩
+  have k : P x := p x
+  exact px k
 
 example (h : ¬∀ x, P x) : ∃ x, ¬P x := by
   by_contra h'
@@ -85,18 +119,39 @@ example (h : ¬∀ x, P x) : ∃ x, ¬P x := by
   exact h' ⟨x, h''⟩
 
 example (h : ¬¬Q) : Q := by
-  sorry
+  by_contra k
+  exact h k
 
 example (h : Q) : ¬¬Q := by
-  sorry
-
+  intro j
+  apply j
+  exact h
 end
 
 section
 variable (f : ℝ → ℝ)
 
 example (h : ¬FnHasUb f) : ∀ a, ∃ x, f x > a := by
-  sorry
+  intro a
+  by_contra p
+  apply h
+  use a
+  intro x
+  apply le_of_not_gt
+  intro k
+  apply p ⟨x, k⟩
+
+-- One more for the road
+example (h : ¬FnHasLb f) : ∀ a, ∃ x, a > f x := by
+  intro a
+  by_contra p
+  apply h
+  use a
+  intro x
+  apply le_of_not_gt
+  intro k
+  apply p ⟨x, k⟩
+
 
 example (h : ¬∀ a, ∃ x, f x > a) : FnHasUb f := by
   push_neg at h
@@ -108,7 +163,9 @@ example (h : ¬FnHasUb f) : ∀ a, ∃ x, f x > a := by
   exact h
 
 example (h : ¬Monotone f) : ∃ x y, x ≤ y ∧ f y < f x := by
-  sorry
+  dsimp only [Monotone] at h
+  push_neg at h
+  exact h
 
 example (h : ¬FnHasUb f) : ∀ a, ∃ x, f x > a := by
   contrapose! h
@@ -135,5 +192,7 @@ example (h : 0 < 0) : a > 37 := by
   have h' : ¬0 < 0 := lt_irrefl 0
   contradiction
 
-end
+example (h : 0 < 0) : a > 37 := by
+  linarith
 
+end
